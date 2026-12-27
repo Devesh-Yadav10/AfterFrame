@@ -88,6 +88,7 @@ describe("Studio editor state & composition metrics", () => {
   it("groups continuous slider updates into one history transaction and applies style presets safely", () => {
     const source = mockSource(640, 350);
     let state = editorHistoryReducer(initialHistoryState, { type: "SET_SOURCE", source });
+    const paddingBeforeDrag = state.present!.composition.padding;
 
     for (const p of [40, 48, 56, 64]) {
       state = editorHistoryReducer(state, {
@@ -100,6 +101,15 @@ describe("Studio editor state & composition metrics", () => {
     expect(state.present?.composition.padding).toBe(64);
 
     state = editorHistoryReducer(state, { type: "COMMIT_HISTORY" });
+
+    const undone = editorHistoryReducer(state, { type: "UNDO" });
+    expect(undone.present?.composition.padding).toBe(paddingBeforeDrag);
+    expect(undone.past).toHaveLength(0);
+
+    const redone = editorHistoryReducer(undone, { type: "REDO" });
+    expect(redone.present?.composition.padding).toBe(64);
+    expect(redone.future).toHaveLength(0);
+
     const midnight = STYLE_PRESETS.find((p) => p.id === "midnight")!;
     const withCropAndCanvas = editorHistoryReducer(state, {
       type: "UPDATE_DOCUMENT",
