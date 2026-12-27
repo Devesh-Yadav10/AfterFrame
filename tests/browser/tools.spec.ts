@@ -1,5 +1,26 @@
 import { expect, test } from "@playwright/test";
 
+test("Skip to tools leads keyboard users to Screenshot Studio", async ({ page }) => {
+  await page.goto("/tools");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Skip to tools" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("searchbox", { name: "Find a creative tool" })).toBeFocused();
+
+  const open = page.getByRole("link", { name: "Open Screenshot Studio" });
+  const card = page.getByRole("article").filter({ has: open });
+  await page.keyboard.press("Tab");
+  await expect(open).toBeFocused();
+  await expect(open).toBeInViewport();
+  await expect(card).toHaveCSS("outline-style", "solid");
+  await expect(card).not.toHaveCSS("outline-width", "0px");
+
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL("/studio");
+  await expect(page.getByRole("heading", { name: "Style your screenshot." })).toBeVisible();
+});
+
 test("Image Studio filters tools and restores the full collection using the keyboard", async ({ page }) => {
   await page.goto("/tools");
   const tools = page.getByRole("region", { name: "Creative tools" });
