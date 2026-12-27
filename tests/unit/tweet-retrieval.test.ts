@@ -75,6 +75,16 @@ describe("parseTweetPostUrl", () => {
     });
   });
 
+  it("normalizes a padded mobile Twitter photo link to the post", () => {
+    const url = "  https://mobile.twitter.com/user/status/123/photo/1  ";
+
+    expect(parseTweetPostUrl(url)).toEqual({
+      ok: true,
+      postId: "123",
+      normalizedUrl: "https://x.com/i/status/123",
+    });
+  });
+
   it("preserves all 25 digits of a post ID and rejects a 26th digit", () => {
     const postId = "1234567890123456789012345";
     const url = `https://twitter.com/afterframe/status/${postId}`;
