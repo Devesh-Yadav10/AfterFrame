@@ -168,6 +168,7 @@ export function PrivacyPanel({
               <button
                 type="button"
                 className={styles.maskSelectButton}
+                aria-pressed={mask.id === selectedId}
                 onClick={() => onSelectMask(mask.id)}
               >
                 Region {idx + 1} · {mask.mode}

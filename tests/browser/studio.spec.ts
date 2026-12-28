@@ -451,6 +451,58 @@ test("Studio adds solid, blur, and pixelate privacy masks aligned with content a
   await expect(page.getByText("Region 1")).toHaveCount(0);
 });
 
+test("Studio exposes the selected privacy region with aria-pressed and deletes the named region by keyboard", async ({ page }) => {
+  await page.goto("/studio");
+  await page.locator('input[type="file"]').setInputFiles("public/images/studio-sample.webp");
+  await expect(page.getByTestId("studio-render-canvas")).toBeVisible();
+
+  await selectTool(page, "Redact");
+  await page.getByRole("button", { name: "Add region" }).click();
+  await page.getByRole("button", { name: "Add region" }).click();
+
+  const regionList = page.getByLabel("Redaction regions");
+  const regionButtons = regionList.getByRole("button", { name: /^Region [12] · / });
+  const region1 = page.getByRole("button", { name: "Region 1 · solid" });
+  const region2 = page.getByRole("button", { name: "Region 2 · solid" });
+  await expect(regionButtons).toHaveCount(2);
+  await expect(region2).toHaveAttribute("aria-pressed", "true");
+  await expect(region1).toHaveAttribute("aria-pressed", "false");
+
+  // Switch regions: exactly one button reports pressed and its row is highlighted.
+  await region1.click();
+  await expect(region1).toHaveAttribute("aria-pressed", "true");
+  await expect(region2).toHaveAttribute("aria-pressed", "false");
+  await expect(regionList.locator('[aria-pressed="true"]')).toHaveCount(1);
+  await expect(regionList.locator('[data-selected="true"]')).toHaveCount(1);
+  await expect(regionList.locator('[data-selected="true"]')).toContainText("Region 1 · solid");
+  await expect(region1.locator("..")).toHaveAttribute("data-selected", "true");
+  await expect(region2.locator("..")).toHaveAttribute("data-selected", "false");
+
+  await region2.click();
+  await expect(region2).toHaveAttribute("aria-pressed", "true");
+  await expect(region1).toHaveAttribute("aria-pressed", "false");
+  await expect(regionList.locator('[aria-pressed="true"]')).toHaveCount(1);
+  await expect(region2.locator("..")).toHaveAttribute("data-selected", "true");
+
+  // Each delete button names its region and works with the keyboard.
+  await region1.click();
+  const deleteRegion1 = page.getByRole("button", { name: "Delete Region 1", exact: true });
+  const deleteRegion2 = page.getByRole("button", { name: "Delete Region 2", exact: true });
+  await expect(deleteRegion1).toHaveCount(1);
+  await expect(deleteRegion2).toHaveCount(1);
+  await deleteRegion2.focus();
+  await expect(deleteRegion2).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Region 2 · solid")).toHaveCount(0);
+  await expect(region1).toBeVisible();
+  await expect(region1).toHaveAttribute("aria-pressed", "true");
+  await expect(regionList.locator('[data-selected="true"]')).toHaveCount(1);
+
+  await deleteRegion1.focus();
+  await page.keyboard.press("Space");
+  await expect(page.getByText(/^Region \d+ · /)).toHaveCount(0);
+});
+
 test("Studio exports PNG/JPEG/WebP locally at exact dimensions and preserves transparency", async ({ page }) => {
   await page.goto("/studio");
   await page.locator('input[type="file"]').setInputFiles("public/images/studio-sample.webp");
