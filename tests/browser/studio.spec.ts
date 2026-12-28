@@ -197,12 +197,21 @@ test("Studio renders live composition canvas, zoom controls, and theme-independe
   expect(darkDataUrl).toBe(lightDataUrl);
 });
 
-test("Studio lands on Frame, switches window frame presets, and updates canvas output", async ({ page }) => {
+test("Studio lands on Frame, switches window frame presets, and resets only the frame", async ({ page }) => {
   await page.goto("/studio");
   await page.locator('input[type="file"]').setInputFiles("public/images/studio-sample.webp");
 
   const canvas = page.getByTestId("studio-render-canvas");
   await expect.poll(async () => canvas.evaluate((el: HTMLCanvasElement) => el.height)).toBe(450);
+  const readPreview = () => canvas.evaluate((el: HTMLCanvasElement) => {
+    const ctx = el.getContext("2d")!;
+    return {
+      height: el.height,
+      background: Array.from(ctx.getImageData(2, 2, 1, 1).data),
+      image: Array.from(ctx.getImageData(el.width / 2, el.height / 2, 1, 1).data),
+    };
+  });
+  const { image } = await readPreview();
 
   await expect(page.getByRole("complementary", { name: "Frame" })).toBeVisible();
   const presets = page.getByRole("radiogroup", { name: "Window frame presets" });
@@ -227,6 +236,18 @@ test("Studio lands on Frame, switches window frame presets, and updates canvas o
   expect(box.x + box.width).toBeLessThanOrEqual(1280);
   await page.keyboard.press("Escape");
   await expect(colorDialog).toBeHidden();
+
+  await selectTool(page, "Background");
+  await page.getByRole("tab", { name: "Solid" }).click();
+  await page.getByRole("radio", { name: "Sage" }).click();
+  const sage = [202, 216, 204, 255];
+  await expect.poll(readPreview).toMatchObject({ height: 456, background: sage });
+
+  await selectTool(page, "Frame");
+  await page.getByRole("button", { name: "Reset frame", exact: true }).click();
+  await expect(presets.getByRole("radio", { name: "macOS Light" })).toBeChecked();
+  await expect(canvas).toBeVisible();
+  await expect.poll(readPreview).toEqual({ height: 450, background: sage, image });
 });
 
 test("Studio updates backgrounds, transparency checkerboard, and composition padding", async ({ page }) => {
