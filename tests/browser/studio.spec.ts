@@ -260,6 +260,12 @@ test("Studio updates backgrounds, transparency checkerboard, and composition pad
   await page.getByRole("navigation", { name: "Editing tools" }).getByRole("button", { name: "Background" }).click();
   await page.getByRole("tab", { name: "Solid" }).click();
   await page.getByRole("radio", { name: "Sage" }).click();
+  const activeSolidColor = page.getByTestId("active-solid-color");
+  await expect(activeSolidColor).toContainText("Sage");
+  await page.getByLabel("Hexadecimal color").fill("#123456");
+  await expect(activeSolidColor).toContainText("#123456");
+  await expect(activeSolidColor).not.toContainText("Sage");
+  await page.getByRole("radio", { name: "Sage" }).click();
 
   await expect.poll(async () =>
     canvas.evaluate((el: HTMLCanvasElement) => {

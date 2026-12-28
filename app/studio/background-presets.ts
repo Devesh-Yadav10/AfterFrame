@@ -8,6 +8,11 @@ export const SOLID_SWATCHES = [
   { name: "Charcoal", hex: "#252c36" },
 ] as const;
 
+export function getSolidColorLabel(value: string): string {
+  const normalized = value.trim().toLowerCase();
+  return SOLID_SWATCHES.find((swatch) => swatch.hex === normalized)?.name ?? normalized;
+}
+
 export const GRADIENT_PRESETS = [
   { name: "Soft Slate", a: "#e4ebf2", b: "#cfd9e5", angle: 135 },
   { name: "Warm Peach", a: "#f6e5d5", b: "#e6c3a8", angle: 135 },

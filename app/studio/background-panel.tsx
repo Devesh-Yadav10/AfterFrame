@@ -8,7 +8,7 @@ import { imageTypes, openImage } from "./image-source";
 import { CalmSection, SegmentedControl } from "./panel-motion";
 import styles from "./workspace.module.css";
 
-import { CURATED_ARTWORK, GRADIENT_PRESETS, SOLID_SWATCHES } from "./background-presets";
+import { CURATED_ARTWORK, GRADIENT_PRESETS, SOLID_SWATCHES, getSolidColorLabel } from "./background-presets";
 export { CURATED_ARTWORK } from "./background-presets";
 
 const CATEGORIES: Array<{ id: BackgroundType; label: string }> = [
@@ -30,6 +30,7 @@ interface BackgroundPanelProps {
 
 export function BackgroundPanel({ doc, onUpdate }: BackgroundPanelProps) {
   const { background } = doc;
+  const solidColorLabel = getSolidColorLabel(background.value);
   const [recentColors, setRecentColors] = useState<string[]>([]);
   const [hexDraft, setHexDraft] = useState<string | null>(null);
   const [bgError, setBgError] = useState("");
@@ -139,6 +140,11 @@ export function BackgroundPanel({ doc, onUpdate }: BackgroundPanelProps) {
                 />
               );
             })}
+          </div>
+
+          <div className={styles.colorRow} aria-live="polite" data-testid="active-solid-color">
+            <span className={styles.controlLabel}>Active color</span>
+            <span>{solidColorLabel}</span>
           </div>
 
           <div className={styles.colorRow}>
