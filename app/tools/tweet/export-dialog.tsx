@@ -1,5 +1,7 @@
 "use client";
 
+import { MascotDecoration, type Reaction } from "../../../components/mascot-companion";
+
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import studioStyles from "../../studio/workspace.module.css";
 import {
@@ -29,6 +31,7 @@ export function TweetExportDialog({ snapshot, loadArtwork, onClose }: TweetExpor
   const [format, setFormat] = useState<TweetExportFormat>("png");
   const [scale, setScale] = useState<TweetExportScale>(1);
   const [quality, setQuality] = useState(DEFAULT_JPEG_QUALITY);
+  const [feedback, setFeedback] = useState<Reaction>({ mood: "happy" });
   const [customFilename, setCustomFilename] = useState<string | null>(null);
   const [busy, setBusy] = useState<"download" | "clipboard" | null>(null);
   const [status, setStatus] = useState("");
@@ -72,6 +75,7 @@ export function TweetExportDialog({ snapshot, loadArtwork, onClose }: TweetExpor
 
   async function runExport(action: "download" | "clipboard") {
     if (busy || !budget.ok) return;
+    setFeedback({ mood: "working" });
     setBusy(action);
     setStatus("");
     setError("");
@@ -80,12 +84,15 @@ export function TweetExportDialog({ snapshot, loadArtwork, onClose }: TweetExpor
         const targetName = normalizeExportFilename(filename, format);
         const blob = await encodeTweetExportBlob(snapshot, format, scale, quality, loadArtwork);
         triggerBlobDownload(blob, targetName);
+        setFeedback({ mood: "excited", message: "Yayyy!" });
         setStatus(`Download started: ${targetName} (${budget.width} × ${budget.height} px).`);
       } else {
         await copyTweetToClipboard(snapshot, scale, loadArtwork);
+        setFeedback({ mood: "happy", message: "Yayyy!" });
         setStatus(`Copied ${budget.width} × ${budget.height} px PNG to clipboard.`);
       }
     } catch (err) {
+      setFeedback({ mood: "error", message: "Oops! Try again?" });
       setError(err instanceof Error ? err.message : "Export failed. Try again.");
     } finally {
       setBusy(null);
@@ -122,6 +129,7 @@ export function TweetExportDialog({ snapshot, loadArtwork, onClose }: TweetExpor
       <div className={studioStyles.exportDialogContent}>
         <div className={studioStyles.exportHeader}>
           <h3 id="tweet-export-dialog-title">Export image</h3>
+          <MascotDecoration reaction={feedback} />
           <button
             type="button"
             ref={closeRef}

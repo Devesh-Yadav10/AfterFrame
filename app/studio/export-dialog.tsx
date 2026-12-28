@@ -1,5 +1,6 @@
 "use client";
 
+import { MascotDecoration, type Reaction } from "../../components/mascot-companion";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { EditorDocumentState } from "./editor-state";
 import {
@@ -24,6 +25,7 @@ export function ExportDialog({ doc, onUpdateSettings, onClose }: ExportDialogPro
   const supportedFormats = useMemo(() => getSupportedExportFormats(), []);
   const activeFormat: ExportFormat = supportedFormats.includes(format) ? format : "png";
 
+  const [feedback, setFeedback] = useState<Reaction>({ mood: "happy" });
   const [customFilename, setCustomFilename] = useState<string | null>(null);
 
   const { width, height } = getExportDimensions(doc, scale);
@@ -82,6 +84,7 @@ export function ExportDialog({ doc, onUpdateSettings, onClose }: ExportDialogPro
       <div className={styles.exportDialogContent}>
         <div className={styles.exportHeader}>
           <h3 id="export-dialog-title">Export image</h3>
+          <MascotDecoration reaction={feedback} />
           <button
             type="button"
             ref={closeRef}
@@ -187,7 +190,7 @@ export function ExportDialog({ doc, onUpdateSettings, onClose }: ExportDialogPro
           </label>
         </div>
 
-        <ExportActions doc={doc} format={activeFormat} scale={scale} quality={quality} filename={filename} />
+        <ExportActions doc={doc} format={activeFormat} scale={scale} quality={quality} filename={filename} onFeedback={(mood, details) => setFeedback({ mood, ...details })} />
       </div>
     </dialog>
   );
